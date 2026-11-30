@@ -1,0 +1,30 @@
+---
+# needrestart batch output (needrestart -b):
+# NEEDRESTART-KSTA: 0 = unknown, 1 = current, 2 = ABI compatible upgrade pending, 3 = version upgrade pending
+# NEEDRESTART-UCSTA: 0 = unknown, 1 = current, 2 = microcode update pending
+_os_updates_debian_kernel_status: >-
+  {{ debian_needrestart.stdout
+     | default('')
+     | regex_search('NEEDRESTART-KSTA: (\d)', '\1')
+     | default(['0'], true)
+     | first
+     | int }}
+
+_os_updates_debian_microcode_status: >-
+  {{ debian_needrestart.stdout
+     | default('')
+     | regex_search('NEEDRESTART-UCSTA: (\d)', '\1')
+     | default(['0'], true)
+     | first
+     | int }}
+
+# /var/run/reboot-required is only created on Ubuntu (update-notifier-common),
+# on Debian the kernel / microcode status from needrestart is used.
+_os_updates_debian_reboot_required: >-
+  {{ (debian_reboot_required_file.stat.exists | default(false))
+     or (_os_updates_debian_kernel_status | int > 1)
+     or (_os_updates_debian_microcode_status | int > 1) }}
+
+_os_updates_debian_reboot: >-
+  {{ os_updates_reboot == 'ALWAYS'
+     or (os_updates_reboot == 'NEEDED' and _os_updates_debian_reboot_required | bool) }}
