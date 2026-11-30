@@ -21,17 +21,23 @@
   with_items:
     - "{{ os_updates_apt_exclude }}"
 
-- name: Debian | Check if a reboot is required
+- name: Debian | Check if the reboot-required marker exists (Ubuntu)
   ansible.builtin.stat:
     path: /var/run/reboot-required
-  register: debian_needs_restart
+  register: debian_reboot_required_file
+
+- name: Debian | Check kernel and microcode status with needrestart
+  ansible.builtin.command: "needrestart -b"
+  register: debian_needrestart
+  changed_when: false
+  check_mode: false
 
 - name: Debian | Reboot machine if needed or forced
   ansible.builtin.reboot:
     post_reboot_delay: "{{ os_updates_reboot_delay | default('0') }}"
     reboot_timeout: "{{ os_updates_reboot_timeout }}"
   when:
-    - (debian_needs_restart.stat.exists and os_updates_reboot != "NEVER") or os_updates_reboot == "ALWAYS"
+    - _os_updates_debian_reboot | bool
   tags:
     - molecule-notest
 

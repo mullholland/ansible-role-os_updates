@@ -28,7 +28,7 @@ The default values for the variables are set in [`defaults/main.yml`](https://gi
 # Possible Values
 # ALWAYS = Always reboot after updates
 # NEVER = Never reboot after updates
-# NEEDED = Only reboot after Kernel changes
+# NEEDED = Only reboot after Kernel (or on Debian also microcode) changes
 os_updates_reboot: "NEEDED"
 
 # YUM
